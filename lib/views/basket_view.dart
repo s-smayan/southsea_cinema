@@ -184,3 +184,123 @@ class _BasketViewState extends State<BasketView> {
     );
 
     if (_confirmationMessage.isNotEmpty) {
+      children.add(const SizedBox(height: 12));
+      children.add(
+        Text(
+          _confirmationMessage,
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: children,
+    );
+  }
+
+  Widget _buildBookingCard(Booking booking) {
+    return Card(
+      color: cinemaSurface,
+      margin: const EdgeInsets.symmetric(vertical: 8.0),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  'Booking #${booking.bookingNumber}',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+                Text('£${booking.total.toStringAsFixed(2)}'),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(booking.summary),
+            const SizedBox(height: 4),
+            Text(
+              booking.date,
+              style: const TextStyle(fontSize: 12, color: cinemaFontMuted),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPastBookings() {
+    if (_loadingBookings) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_bookingsError.isNotEmpty) {
+      return Text(_bookingsError);
+    }
+    if (_bookings.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 16.0),
+        child: Text(
+          'No past bookings yet',
+          style: TextStyle(fontSize: 16, color: cinemaFontMuted),
+        ),
+      );
+    }
+
+    final List<Widget> cards = [];
+    for (final Booking booking in _bookings) {
+      cards.add(_buildBookingCard(booking));
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: cards,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final BasketRepository basket = BasketRepository.instance;
+    final List<BasketItem> items = basket.getItems();
+
+    final Widget content;
+    if (items.isEmpty) {
+      if (_confirmationMessage.isNotEmpty) {
+        content = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildEmptyState(),
+            const SizedBox(height: 12),
+            Text(
+              _confirmationMessage,
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ],
+        );
+      } else {
+        content = _buildEmptyState();
+      }
+    } else {
+      content = _buildBasketList(basket, items);
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: const Text(appTitle)),
+      drawer: const NavDrawer(),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            content,
+            const SizedBox(height: 32),
+            const Text('Past bookings', style: cinemaHeaderStyle),
+            const SizedBox(height: 8),
+            _buildPastBookings(),
+          ],
+        ),
+      ),
+    );
+  }
+}
