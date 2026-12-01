@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:southsea_cinema/constants.dart';
 import 'package:southsea_cinema/models/user_settings.dart';
+import 'package:southsea_cinema/repositories/theme_repository.dart';
 import 'package:southsea_cinema/widgets/nav_drawer.dart';
 import 'package:southsea_cinema/widgets/primary_button.dart';
 
@@ -117,6 +118,30 @@ class _SettingsViewState extends State<SettingsView> {
           children: [
             const Text('Customer Profile', style: cinemaHeaderStyle),
             const SizedBox(height: 16),
+            ValueListenableBuilder<ThemeMode>(
+              valueListenable: ThemeRepository.instance.themeMode,
+              builder: (
+                BuildContext context,
+                ThemeMode themeMode,
+                Widget? child,
+              ) {
+                return Row(
+                  children: [
+                    const Expanded(child: Text('Dark mode')),
+                    Switch(
+                      key: const Key('theme_mode_switch'),
+                      value: themeMode == ThemeMode.dark,
+                      onChanged: (bool value) async {
+                        await ThemeRepository.instance.setThemeMode(
+                          value ? ThemeMode.dark : ThemeMode.light,
+                        );
+                      },
+                    ),
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: 16),
             TextField(
               controller: _nameController,
               decoration: const InputDecoration(
@@ -152,6 +177,7 @@ class _SettingsViewState extends State<SettingsView> {
                   child: Text('Receive email news and offers'),
                 ),
                 Switch(
+                  key: const Key('newsletter_switch'),
                   value: _receiveNewsletter,
                   onChanged: (bool value) {
                     setState(() {

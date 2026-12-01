@@ -3,24 +3,48 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+import 'package:southsea_cinema/repositories/theme_repository.dart';
 import 'package:southsea_cinema/views/settings_view.dart';
 
 void main() {
   setUp(() {
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.empty();
+    ThemeRepository.instance.themeMode.value = ThemeMode.dark;
   });
 
   group('SettingsView widget tests', () {
-    testWidgets('SettingsView displays form fields and switch',
+    testWidgets('SettingsView displays form fields and switches',
         (WidgetTester tester) async {
       await tester.pumpWidget(const MaterialApp(home: SettingsView()));
       await tester.pumpAndSettle();
 
       expect(find.text('Customer Profile'), findsOneWidget);
       expect(find.byType(TextField), findsNWidgets(3));
-      expect(find.byType(Switch), findsOneWidget);
+      expect(find.byType(Switch), findsNWidgets(2));
+      expect(find.text('Dark mode'), findsOneWidget);
       expect(find.text('SAVE SETTINGS'), findsOneWidget);
+    });
+
+    testWidgets('Dark mode switch updates and persists the theme',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(const MaterialApp(home: SettingsView()));
+      await tester.pumpAndSettle();
+
+      final Finder themeSwitch = find.byKey(const Key('theme_mode_switch'));
+      expect(tester.widget<Switch>(themeSwitch).value, isTrue);
+
+      await tester.tap(themeSwitch);
+      await tester.pump();
+
+      expect(ThemeRepository.instance.themeMode.value, ThemeMode.light);
+      expect(tester.widget<Switch>(themeSwitch).value, isFalse);
+
+      final SharedPreferencesAsync prefs = SharedPreferencesAsync();
+      expect(
+        await prefs.getString(themeModePreferenceKey),
+        ThemeMode.light.name,
+      );
     });
 
     testWidgets('SettingsView pre-fills saved settings on open',
@@ -39,7 +63,9 @@ void main() {
       expect(find.text('Abdul Kadir'), findsOneWidget);
       expect(find.text('Portsmouth Guildhall, PO1 2AJ'), findsOneWidget);
       expect(find.text('abdul.kadir@example.com'), findsOneWidget);
-      final Switch switchWidget = tester.widget<Switch>(find.byType(Switch));
+      final Switch switchWidget = tester.widget<Switch>(
+        find.byKey(const Key('newsletter_switch')),
+      );
       expect(switchWidget.value, isTrue);
     });
 
@@ -61,7 +87,7 @@ void main() {
         'alex@example.com',
       );
 
-      final Finder switchFinder = find.byType(Switch);
+      final Finder switchFinder = find.byKey(const Key('newsletter_switch'));
       expect(tester.widget<Switch>(switchFinder).value, isFalse);
       await tester.tap(switchFinder);
       await tester.pump();
@@ -85,7 +111,9 @@ void main() {
       expect(find.text('Alex Smith'), findsOneWidget);
       expect(find.text('10 Elm Road, Portsmouth'), findsOneWidget);
       expect(find.text('alex@example.com'), findsOneWidget);
-      final Switch reopenedSwitch = tester.widget<Switch>(find.byType(Switch));
+      final Switch reopenedSwitch = tester.widget<Switch>(
+        find.byKey(const Key('newsletter_switch')),
+      );
       expect(reopenedSwitch.value, isTrue);
     });
   });
