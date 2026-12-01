@@ -1,3 +1,4 @@
+import 'package:path/path.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:southsea_cinema/database/cinema_db.dart';
 import 'package:southsea_cinema/models/booking.dart';
@@ -30,6 +31,30 @@ void main() {
   }
 
   group('CinemaDatabase tests', () {
+    test('opening a new database seeds the sample bookings', () async {
+      await CinemaDatabase.instance.close();
+      databaseFactory = databaseFactoryFfi;
+
+      final String databasePath = join(
+        await getDatabasesPath(),
+        'cinema_data.db',
+      );
+      await databaseFactory.deleteDatabase(databasePath);
+
+      final List<Booking> bookings =
+          await CinemaDatabase.instance.getAllBookings();
+
+      expect(bookings.length, 3);
+      expect(
+        bookings.map((Booking booking) => booking.bookingNumber).toList(),
+        [1003, 1002, 1001],
+      );
+      expect(
+        bookings.map((Booking booking) => booking.summary).toList(),
+        ['2 x Scarface', '1 x Fight Club', '3 x Scarface'],
+      );
+    });
+
     test('insertBooking stores a booking and returns its id', () async {
       final int id = await CinemaDatabase.instance.insertBooking(
         buildBooking(1001, '1 x Scarface', 7.50),
