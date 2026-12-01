@@ -26,6 +26,21 @@ void main() {
       expect(find.text('SAVE SETTINGS'), findsOneWidget);
     });
 
+    testWidgets('profile heading uses the current theme text color',
+        (WidgetTester tester) async {
+      final ThemeData lightTheme = ThemeData.light();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: lightTheme,
+          home: const SettingsView(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final Text heading = tester.widget<Text>(find.text('Customer Profile'));
+      expect(heading.style?.color, lightTheme.colorScheme.onSurface);
+    });
+
     testWidgets('Dark mode switch updates and persists the theme',
         (WidgetTester tester) async {
       await tester.pumpWidget(const MaterialApp(home: SettingsView()));

@@ -21,3 +21,8 @@ const TextStyle cinemaHeaderStyle = TextStyle(
   fontSize: 18,
   fontWeight: FontWeight.bold,
 );
+
+TextStyle cinemaThemedHeaderStyle(BuildContext context) =>
+    cinemaHeaderStyle.copyWith(
+      color: Theme.of(context).colorScheme.onSurface,
+    );

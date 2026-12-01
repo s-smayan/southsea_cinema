@@ -11,8 +11,10 @@ class MovieCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+
     return Card(
-      color: cinemaSurface,
+      color: colorScheme.surface,
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
       child: Padding(
@@ -34,7 +36,10 @@ class MovieCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(movie.title, style: cinemaHeaderStyle),
+                      Text(
+                        movie.title,
+                        style: cinemaThemedHeaderStyle(context),
+                      ),
                       const SizedBox(height: 8),
                       Text('Age rating: ${movie.ageRating}'),
                       const SizedBox(height: 4),
@@ -42,7 +47,9 @@ class MovieCard extends StatelessWidget {
                       const SizedBox(height: 8),
                       Text(
                         movie.synopsis,
-                        style: const TextStyle(color: cinemaFontMuted),
+                        style: TextStyle(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),

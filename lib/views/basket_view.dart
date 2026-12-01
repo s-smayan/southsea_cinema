@@ -102,12 +102,15 @@ class _BasketViewState extends State<BasketView> {
   }
 
   Widget _buildEmptyState() {
-    return const Center(
+    final Color mutedTextColor =
+        Theme.of(context).colorScheme.onSurfaceVariant;
+
+    return Center(
       child: Padding(
-        padding: EdgeInsets.symmetric(vertical: 32.0),
+        padding: const EdgeInsets.symmetric(vertical: 32.0),
         child: Text(
           'Your basket is empty',
-          style: TextStyle(fontSize: 16, color: cinemaFontMuted),
+          style: TextStyle(fontSize: 16, color: mutedTextColor),
         ),
       ),
     );
@@ -148,7 +151,9 @@ class _BasketViewState extends State<BasketView> {
   Widget _buildBasketList(BasketRepository basket, List<BasketItem> items) {
     final List<Widget> children = [];
 
-    children.add(const Text('Your basket', style: cinemaHeaderStyle));
+    children.add(
+      Text('Your basket', style: cinemaThemedHeaderStyle(context)),
+    );
     children.add(const SizedBox(height: 16));
 
     for (int index = 0; index < items.length; index++) {
@@ -201,8 +206,10 @@ class _BasketViewState extends State<BasketView> {
   }
 
   Widget _buildBookingCard(Booking booking) {
+    final ColorScheme colorScheme = Theme.of(context).colorScheme;
+
     return Card(
-      color: cinemaSurface,
+      color: colorScheme.surface,
       margin: const EdgeInsets.symmetric(vertical: 8.0),
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
       child: Padding(
@@ -225,7 +232,10 @@ class _BasketViewState extends State<BasketView> {
             const SizedBox(height: 4),
             Text(
               booking.date,
-              style: const TextStyle(fontSize: 12, color: cinemaFontMuted),
+              style: TextStyle(
+                fontSize: 12,
+                color: colorScheme.onSurfaceVariant,
+              ),
             ),
           ],
         ),
@@ -241,11 +251,13 @@ class _BasketViewState extends State<BasketView> {
       return Text(_bookingsError);
     }
     if (_bookings.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 16.0),
+      final Color mutedTextColor =
+          Theme.of(context).colorScheme.onSurfaceVariant;
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 16.0),
         child: Text(
           'No past bookings yet',
-          style: TextStyle(fontSize: 16, color: cinemaFontMuted),
+          style: TextStyle(fontSize: 16, color: mutedTextColor),
         ),
       );
     }
@@ -296,7 +308,10 @@ class _BasketViewState extends State<BasketView> {
           children: [
             content,
             const SizedBox(height: 32),
-            const Text('Past bookings', style: cinemaHeaderStyle),
+            Text(
+              'Past bookings',
+              style: cinemaThemedHeaderStyle(context),
+            ),
             const SizedBox(height: 8),
             _buildPastBookings(),
           ],

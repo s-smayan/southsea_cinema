@@ -116,7 +116,10 @@ class _SettingsViewState extends State<SettingsView> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Customer Profile', style: cinemaHeaderStyle),
+            Text(
+              'Customer Profile',
+              style: cinemaThemedHeaderStyle(context),
+            ),
             const SizedBox(height: 16),
             ValueListenableBuilder<ThemeMode>(
               valueListenable: ThemeRepository.instance.themeMode,

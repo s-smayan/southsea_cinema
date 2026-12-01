@@ -33,6 +33,27 @@ void main() {
             .backgroundColor,
         cinemaSurface,
       );
+      Finder movieCardFinder = find.byType(MovieCard).first;
+      Card movieCard = tester.widget<Card>(
+        find.descendant(
+          of: movieCardFinder,
+          matching: find.byType(Card),
+        ),
+      );
+      expect(movieCard.color, cinemaSurface);
+      List<Text> movieCardText = tester
+          .widgetList<Text>(
+            find.descendant(
+              of: movieCardFinder,
+              matching: find.byType(Text),
+            ),
+          )
+          .toList();
+      expect(movieCardText.first.style?.color, cinemaFontWhite);
+      expect(
+        movieCardText.any((Text text) => text.style?.color == cinemaFontMuted),
+        isTrue,
+      );
 
       ThemeRepository.instance.themeMode.value = ThemeMode.light;
       await tester.pumpAndSettle();
@@ -53,6 +74,72 @@ void main() {
         Theme.of(tester.element(find.byType(HomeView))).colorScheme.onSurface,
         cinemaLightText,
       );
+      movieCardFinder = find.byType(MovieCard).first;
+      movieCard = tester.widget<Card>(
+        find.descendant(
+          of: movieCardFinder,
+          matching: find.byType(Card),
+        ),
+      );
+      expect(movieCard.color, cinemaLightSurface);
+      movieCardText = tester
+          .widgetList<Text>(
+            find.descendant(
+              of: movieCardFinder,
+              matching: find.byType(Text),
+            ),
+          )
+          .toList();
+      expect(movieCardText.first.style?.color, cinemaLightText);
+      expect(
+        movieCardText
+            .any((Text text) => text.style?.color == cinemaLightFontMuted),
+        isTrue,
+      );
+    });
+
+    testWidgets('Navigation drawer uses theme surfaces and text',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(const SouthseaCinemaApp());
+      await tester.pumpAndSettle();
+
+      ThemeRepository.instance.themeMode.value = ThemeMode.light;
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Open navigation menu'));
+      await tester.pumpAndSettle();
+
+      final Finder drawerFinder = find.byType(Drawer);
+      final Drawer drawer = tester.widget<Drawer>(drawerFinder);
+      expect(drawer.backgroundColor, cinemaLightBackground);
+
+      final List<Container> drawerContainers = tester
+          .widgetList<Container>(
+            find.descendant(
+              of: drawerFinder,
+              matching: find.byType(Container),
+            ),
+          )
+          .toList();
+      expect(
+        drawerContainers.any(
+          (Container container) => container.color == cinemaLightSurface,
+        ),
+        isTrue,
+      );
+      final Text heading = tester.widget<Text>(
+        find.descendant(
+          of: drawerFinder,
+          matching: find.text(appTitle),
+        ),
+      );
+      expect(heading.style?.color, cinemaLightText);
+      final Text homeTile = tester.widget<Text>(
+        find.descendant(
+          of: drawerFinder,
+          matching: find.text('Home'),
+        ),
+      );
+      expect(homeTile.style?.color, cinemaLightText);
     });
 
     testWidgets('App displays HomeView as home', (WidgetTester tester) async {

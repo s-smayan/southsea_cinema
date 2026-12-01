@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:southsea_cinema/constants.dart';
 import 'package:southsea_cinema/database/cinema_db.dart';
 import 'package:southsea_cinema/models/basket_item.dart';
 import 'package:southsea_cinema/models/booking.dart';
@@ -57,6 +58,54 @@ void main() {
   });
 
   group('BasketView widget tests', () {
+    testWidgets('uses light theme colors for basket and booking content',
+        (WidgetTester tester) async {
+      await tester.runAsync(() async {
+        await CinemaDatabase.instance.insertBooking(
+          const Booking(
+            bookingNumber: 1001,
+            summary: '1 x Test Movie',
+            total: 10.0,
+            date: '01/12/2026 10:00',
+          ),
+        );
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: ThemeData.light().copyWith(
+              scaffoldBackgroundColor: cinemaLightBackground,
+              colorScheme: const ColorScheme.light(
+                primary: cinemaBrand,
+                surface: cinemaLightSurface,
+                onSurface: cinemaLightText,
+                onSurfaceVariant: cinemaLightFontMuted,
+              ),
+            ),
+            home: const BasketView(),
+          ),
+        );
+        await tester.pumpAndSettle();
+      });
+      await tester.pump();
+
+      final Text emptyBasket = tester.widget<Text>(
+        find.text('Your basket is empty'),
+      );
+      expect(emptyBasket.style?.color, cinemaLightFontMuted);
+
+      final Card bookingCard = tester.widget<Card>(find.byType(Card));
+      expect(bookingCard.color, cinemaLightSurface);
+
+      final Text bookingDate = tester.widget<Text>(
+        find.text('01/12/2026 10:00'),
+      );
+      expect(bookingDate.style?.color, cinemaLightFontMuted);
+
+      final Text pastBookingsHeading = tester.widget<Text>(
+        find.text('Past bookings'),
+      );
+      expect(pastBookingsHeading.style?.color, cinemaLightText);
+    });
+
     testWidgets('shows empty basket and no past bookings',
         (WidgetTester tester) async {
       await tester.runAsync(() async {

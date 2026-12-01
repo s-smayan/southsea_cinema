@@ -12,6 +12,9 @@ final ThemeData _darkTheme = ThemeData.dark().copyWith(
     seedColor: cinemaBrand,
     primary: cinemaBrand,
     surface: cinemaSurface,
+  ).copyWith(
+    onSurface: cinemaFontWhite,
+    onSurfaceVariant: cinemaFontMuted,
   ),
   appBarTheme: const AppBarTheme(
     backgroundColor: cinemaSurface,
