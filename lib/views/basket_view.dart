@@ -16,6 +16,37 @@ class BasketView extends StatefulWidget {
 
 class _BasketViewState extends State<BasketView> {
   String _confirmationMessage = '';
+  List<Booking> _bookings = [];
+  bool _loadingBookings = true;
+  String _bookingsError = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBookings();
+  }
+
+  Future<void> _loadBookings() async {
+    try {
+      final List<Booking> bookings =
+          await CinemaDatabase.instance.getAllBookings();
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _bookings = bookings;
+        _loadingBookings = false;
+      });
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _bookingsError = 'Could not load bookings: $error';
+        _loadingBookings = false;
+      });
+    }
+  }
 
   String _buildSummary(List<BasketItem> items) {
     final List<String> parts = [];
@@ -59,6 +90,7 @@ class _BasketViewState extends State<BasketView> {
       setState(() {
         _confirmationMessage = 'Booking $bookingNumber saved';
       });
+      await _loadBookings();
     } catch (error) {
       if (!mounted) {
         return;
@@ -152,54 +184,3 @@ class _BasketViewState extends State<BasketView> {
     );
 
     if (_confirmationMessage.isNotEmpty) {
-      children.add(const SizedBox(height: 12));
-      children.add(
-        Text(
-          _confirmationMessage,
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: children,
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final BasketRepository basket = BasketRepository.instance;
-    final List<BasketItem> items = basket.getItems();
-
-    final Widget content;
-    if (items.isEmpty) {
-      if (_confirmationMessage.isNotEmpty) {
-        content = Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildEmptyState(),
-            const SizedBox(height: 12),
-            Text(
-              _confirmationMessage,
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-          ],
-        );
-      } else {
-        content = _buildEmptyState();
-      }
-    } else {
-      content = _buildBasketList(basket, items);
-    }
-
-    return Scaffold(
-      appBar: AppBar(title: const Text(appTitle)),
-      drawer: const NavDrawer(),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: content,
-      ),
-    );
-  }
-}
