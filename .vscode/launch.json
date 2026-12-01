@@ -11,7 +11,7 @@
       "name": "Southsea Cinema (Chrome)",
       "request": "launch",
       "type": "dart",
-      "deviceId": "chrome"
+
     }
   ]
 }
