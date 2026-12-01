@@ -1,9 +1,44 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:southsea_cinema/constants.dart';
+import 'package:southsea_cinema/repositories/theme_repository.dart';
 import 'package:southsea_cinema/views/basket_view.dart';
 import 'package:southsea_cinema/views/home_view.dart';
 import 'package:southsea_cinema/views/settings_view.dart';
+
+final ThemeData _darkTheme = ThemeData.dark().copyWith(
+  scaffoldBackgroundColor: cinemaBackground,
+  colorScheme: ColorScheme.fromSeed(
+    seedColor: cinemaBrand,
+    primary: cinemaBrand,
+    surface: cinemaSurface,
+  ),
+  appBarTheme: const AppBarTheme(
+    backgroundColor: cinemaSurface,
+    iconTheme: IconThemeData(color: cinemaBrand),
+    titleTextStyle: cinemaHeaderStyle,
+    elevation: 0,
+  ),
+);
+
+final ThemeData _lightTheme = ThemeData.light().copyWith(
+  scaffoldBackgroundColor: cinemaLightBackground,
+  colorScheme: ColorScheme.fromSeed(
+    seedColor: cinemaBrand,
+    brightness: Brightness.light,
+    primary: cinemaBrand,
+    surface: cinemaLightSurface,
+  ).copyWith(
+    onSurface: cinemaLightText,
+    onSurfaceVariant: cinemaLightFontMuted,
+  ),
+  appBarTheme: AppBarTheme(
+    backgroundColor: cinemaLightSurface,
+    iconTheme: const IconThemeData(color: cinemaBrand),
+    titleTextStyle: cinemaHeaderStyle.copyWith(color: cinemaLightText),
+    elevation: 0,
+  ),
+);
 
 bool isSupportedPlatform() {
   if (kIsWeb) {
@@ -15,8 +50,10 @@ bool isSupportedPlatform() {
   return false;
 }
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   if (isSupportedPlatform()) {
+    await ThemeRepository.instance.loadThemeMode();
     runApp(const SouthseaCinemaApp());
   } else {
     runApp(const UnsupportedPlatformApp());
@@ -28,28 +65,22 @@ class SouthseaCinemaApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: "Southsea Cinema & Arts Centre",
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData.dark().copyWith(
-        scaffoldBackgroundColor: cinemaBackground,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: cinemaBrand,
-          primary: cinemaBrand,
-          surface: cinemaSurface,
-        ),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: cinemaSurface,
-          iconTheme: IconThemeData(color: cinemaBrand),
-          titleTextStyle: cinemaHeaderStyle,
-          elevation: 0,
-        ),
-      ),
-      initialRoute: '/',
-      routes: {
-        '/': (context) => const HomeView(),
-        '/basket': (context) => const BasketView(),
-        '/settings': (context) => const SettingsView(),
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: ThemeRepository.instance.themeMode,
+      builder: (BuildContext context, ThemeMode themeMode, Widget? child) {
+        return MaterialApp(
+          title: "Southsea Cinema & Arts Centre",
+          debugShowCheckedModeBanner: false,
+          theme: _lightTheme,
+          darkTheme: _darkTheme,
+          themeMode: themeMode,
+          initialRoute: '/',
+          routes: {
+            '/': (context) => const HomeView(),
+            '/basket': (context) => const BasketView(),
+            '/settings': (context) => const SettingsView(),
+          },
+        );
       },
     );
   }

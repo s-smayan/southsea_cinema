@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:southsea_cinema/constants.dart';
 import 'package:southsea_cinema/main.dart';
+import 'package:southsea_cinema/repositories/theme_repository.dart';
 import 'package:southsea_cinema/views/home_view.dart';
 import 'package:southsea_cinema/views/movie_listing.dart';
 import 'package:southsea_cinema/widgets/movie_card.dart';
@@ -11,9 +12,49 @@ import 'package:southsea_cinema/widgets/movie_card.dart';
 void main() {
   setUp(() {
     rootBundle.clear();
+    ThemeRepository.instance.themeMode.value = ThemeMode.dark;
   });
 
   group('App smoke tests', () {
+    testWidgets('App applies and updates the selected theme',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(const SouthseaCinemaApp());
+      await tester.pumpAndSettle();
+
+      MaterialApp app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+      expect(app.themeMode, ThemeMode.dark);
+      expect(
+        Theme.of(tester.element(find.byType(HomeView))).scaffoldBackgroundColor,
+        cinemaBackground,
+      );
+      expect(
+        Theme.of(tester.element(find.byType(HomeView)))
+            .appBarTheme
+            .backgroundColor,
+        cinemaSurface,
+      );
+
+      ThemeRepository.instance.themeMode.value = ThemeMode.light;
+      await tester.pumpAndSettle();
+
+      app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+      expect(app.themeMode, ThemeMode.light);
+      expect(
+        Theme.of(tester.element(find.byType(HomeView))).scaffoldBackgroundColor,
+        cinemaLightBackground,
+      );
+      expect(
+        Theme.of(tester.element(find.byType(HomeView)))
+            .appBarTheme
+            .backgroundColor,
+        cinemaLightSurface,
+      );
+      expect(
+        Theme.of(tester.element(find.byType(HomeView))).colorScheme.onSurface,
+        cinemaLightText,
+      );
+    });
+
     testWidgets('App displays HomeView as home', (WidgetTester tester) async {
       await tester.pumpWidget(const SouthseaCinemaApp());
       await tester.pumpAndSettle();
