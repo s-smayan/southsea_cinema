@@ -1,307 +1,223 @@
 import 'package:flutter/material.dart';
-import 'package:southsea_cinema/constants.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:southsea_cinema/database/cinema_db.dart';
 import 'package:southsea_cinema/models/basket_item.dart';
 import 'package:southsea_cinema/models/booking.dart';
+import 'package:southsea_cinema/models/movie.dart';
 import 'package:southsea_cinema/repositories/basket_repository.dart';
-import 'package:southsea_cinema/widgets/nav_drawer.dart';
-import 'package:southsea_cinema/widgets/primary_button.dart';
+import 'package:southsea_cinema/views/basket_view.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-class BasketView extends StatefulWidget {
-  const BasketView({super.key});
+const Movie testMovie = Movie(
+  id: 'test',
+  title: 'Test Movie',
+  synopsis: 'A test film.',
+  ageRating: '15',
+  screeningTime: 'Monday 16 Nov 2026, 18:00',
+  price: 10.0,
+  posterPath: 'assets/images/scarface.jpg',
+);
 
-  @override
-  State<BasketView> createState() => _BasketViewState();
-}
+const Movie secondMovie = Movie(
+  id: 'second',
+  title: 'Second Movie',
+  synopsis: 'Another test film.',
+  ageRating: '12A',
+  screeningTime: 'Tuesday 17 Nov 2026, 18:00',
+  price: 8.0,
+  posterPath: 'assets/images/fight_club.jpg',
+);
 
-class _BasketViewState extends State<BasketView> {
-  String _confirmationMessage = '';
-  List<Booking> _bookings = [];
-  bool _loadingBookings = true;
-  String _bookingsError = '';
+const Movie thirdMovie = Movie(
+  id: 'third',
+  title: 'Third Movie',
+  synopsis: 'A third test film.',
+  ageRating: 'PG',
+  screeningTime: 'Wednesday 18 Nov 2026, 18:00',
+  price: 6.0,
+  posterPath: 'assets/images/scarface.jpg',
+);
 
-  @override
-  void initState() {
-    super.initState();
-    _loadBookings();
-  }
+void main() {
+  setUp(() async {
+    BasketRepository.instance.clear();
+    sqfliteFfiInit();
+    final Database database = await databaseFactoryFfiNoIsolate.openDatabase(
+      inMemoryDatabasePath,
+      options: OpenDatabaseOptions(
+        version: 1,
+        onCreate: CinemaDatabase.instance.createTables,
+      ),
+    );
+    CinemaDatabase.instance.setDatabase(database);
+  });
 
-  Future<void> _loadBookings() async {
-    try {
-      final List<Booking> bookings =
-          await CinemaDatabase.instance.getAllBookings();
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _bookings = bookings;
-        _loadingBookings = false;
+  tearDown(() async {
+    await CinemaDatabase.instance.close();
+  });
+
+  group('BasketView widget tests', () {
+    testWidgets('shows empty basket and no past bookings',
+        (WidgetTester tester) async {
+      await tester.runAsync(() async {
+        await tester.pumpWidget(const MaterialApp(home: BasketView()));
+        await tester.pumpAndSettle();
       });
-    } catch (error) {
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _bookingsError = 'Could not load bookings: $error';
-        _loadingBookings = false;
-      });
-    }
-  }
+      await tester.pump();
 
-  String _buildSummary(List<BasketItem> items) {
-    final List<String> parts = [];
-    for (final BasketItem item in items) {
-      parts.add('${item.quantity} x ${item.movie.title}');
-    }
-    return parts.join(', ');
-  }
+      expect(find.text('Your basket is empty'), findsOneWidget);
+      expect(find.text('No past bookings yet'), findsOneWidget);
+      expect(find.text('CHECKOUT'), findsNothing);
+    });
 
-  String _formatDate(DateTime now) {
-    final String day = now.day.toString().padLeft(2, '0');
-    final String month = now.month.toString().padLeft(2, '0');
-    final String hour = now.hour.toString().padLeft(2, '0');
-    final String minute = now.minute.toString().padLeft(2, '0');
-    return '$day/$month/${now.year} $hour:$minute';
-  }
-
-  Future<void> _checkout(
-    BasketRepository basket,
-    List<BasketItem> items,
-  ) async {
-    final String summary = _buildSummary(items);
-    final double total = basket.getTotal();
-    final String date = _formatDate(DateTime.now());
-
-    try {
-      final CinemaDatabase database = CinemaDatabase.instance;
-      final int bookingNumber = await database.getNextBookingNumber();
-      final Booking booking = Booking(
-        bookingNumber: bookingNumber,
-        summary: summary,
-        total: total,
-        date: date,
+    testWidgets('renders tickets and removes them when delete pressed',
+        (WidgetTester tester) async {
+      BasketRepository.instance.addItem(
+        const BasketItem(movie: testMovie, quantity: 2),
       );
 
-      await database.insertBooking(booking);
-      basket.clear();
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _confirmationMessage = 'Booking $bookingNumber saved';
+      await tester.runAsync(() async {
+        await tester.pumpWidget(const MaterialApp(home: BasketView()));
+        await tester.pumpAndSettle();
       });
-      await _loadBookings();
-    } catch (error) {
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _confirmationMessage = 'Could not save your booking: $error';
+      await tester.pump();
+
+      expect(find.text('Your basket'), findsOneWidget);
+      expect(find.text('2 x Test Movie'), findsOneWidget);
+      expect(find.text('£20.00'), findsWidgets);
+      expect(find.text('CHECKOUT'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.delete_outline));
+      await tester.pump();
+
+      expect(find.text('Your basket is empty'), findsOneWidget);
+    });
+
+    testWidgets('deleting the middle film keeps the other two',
+        (WidgetTester tester) async {
+      BasketRepository.instance.addItem(
+        const BasketItem(movie: testMovie, quantity: 1),
+      );
+      BasketRepository.instance.addItem(
+        const BasketItem(movie: secondMovie, quantity: 1),
+      );
+      BasketRepository.instance.addItem(
+        const BasketItem(movie: thirdMovie, quantity: 1),
+      );
+
+      await tester.runAsync(() async {
+        await tester.pumpWidget(const MaterialApp(home: BasketView()));
+        await tester.pumpAndSettle();
       });
-    }
-  }
+      await tester.pump();
 
-  Widget _buildEmptyState() {
-    return const Center(
-      child: Padding(
-        padding: EdgeInsets.symmetric(vertical: 32.0),
-        child: Text(
-          'Your basket is empty',
-          style: TextStyle(fontSize: 16, color: cinemaFontMuted),
-        ),
-      ),
-    );
-  }
+      expect(find.text('1 x Test Movie'), findsOneWidget);
+      expect(find.text('1 x Second Movie'), findsOneWidget);
+      expect(find.text('1 x Third Movie'), findsOneWidget);
 
-  Widget _buildLineItem(BasketRepository basket, BasketItem item, int index) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8.0),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${item.quantity} x ${item.movie.title}',
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 4),
-                Text('£${item.lineTotal.toStringAsFixed(2)}'),
-              ],
-            ),
-          ),
-          IconButton(
-            key: Key('delete_button_$index'),
-            icon: const Icon(Icons.delete_outline, color: Colors.red),
-            onPressed: () {
-              setState(() {
-                basket.removeItem(index);
-              });
-            },
-          ),
-        ],
-      ),
-    );
-  }
+      await tester.tap(find.byKey(const Key('delete_button_1')));
+      await tester.pump();
 
-  Widget _buildBasketList(BasketRepository basket, List<BasketItem> items) {
-    final List<Widget> children = [];
+      expect(find.text('1 x Test Movie'), findsOneWidget);
+      expect(find.text('1 x Second Movie'), findsNothing);
+      expect(find.text('1 x Third Movie'), findsOneWidget);
+      expect(BasketRepository.instance.getItems().length, 2);
+    });
 
-    children.add(const Text('Your basket', style: cinemaHeaderStyle));
-    children.add(const SizedBox(height: 16));
-
-    for (int index = 0; index < items.length; index++) {
-      children.add(_buildLineItem(basket, items[index], index));
-    }
-
-    children.add(const SizedBox(height: 24));
-    children.add(
-      Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          const Text(
-            'Total to pay',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-          ),
-          Text(
-            '£${basket.getTotal().toStringAsFixed(2)}',
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-          ),
-        ],
-      ),
-    );
-    children.add(const SizedBox(height: 24));
-    children.add(
-      SizedBox(
-        width: double.infinity,
-        child: PrimaryButton(
-          label: 'CHECKOUT',
-          onPressed: () {
-            _checkout(basket, items);
-          },
-        ),
-      ),
-    );
-
-    if (_confirmationMessage.isNotEmpty) {
-      children.add(const SizedBox(height: 12));
-      children.add(
-        Text(
-          _confirmationMessage,
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
+    testWidgets('checkout saves a booking, clears basket and lists it',
+        (WidgetTester tester) async {
+      BasketRepository.instance.addItem(
+        const BasketItem(movie: testMovie, quantity: 2),
       );
-    }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: children,
-    );
-  }
+      await tester.runAsync(() async {
+        await tester.pumpWidget(const MaterialApp(home: BasketView()));
+        await tester.pumpAndSettle();
+      });
+      await tester.pump();
 
-  Widget _buildBookingCard(Booking booking) {
-    return Card(
-      color: cinemaSurface,
-      margin: const EdgeInsets.symmetric(vertical: 8.0),
-      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Booking #${booking.bookingNumber}',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-                Text('£${booking.total.toStringAsFixed(2)}'),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(booking.summary),
-            const SizedBox(height: 4),
-            Text(
-              booking.date,
-              style: const TextStyle(fontSize: 12, color: cinemaFontMuted),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+      await tester.runAsync(() async {
+        await tester.tap(find.text('CHECKOUT'));
+        await tester.pumpAndSettle();
+      });
+      await tester.pump();
 
-  Widget _buildPastBookings() {
-    if (_loadingBookings) {
-      return const Center(child: CircularProgressIndicator());
-    }
-    if (_bookingsError.isNotEmpty) {
-      return Text(_bookingsError);
-    }
-    if (_bookings.isEmpty) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 16.0),
-        child: Text(
-          'No past bookings yet',
-          style: TextStyle(fontSize: 16, color: cinemaFontMuted),
-        ),
+      final List<Booking>? bookings = await tester.runAsync(() async {
+        return await CinemaDatabase.instance.getAllBookings();
+      });
+
+      expect(bookings, isNotNull);
+      if (bookings != null) {
+        expect(bookings.length, 1);
+        expect(bookings[0].bookingNumber, 1001);
+        expect(bookings[0].summary, '2 x Test Movie');
+        expect(bookings[0].total, 20.0);
+      }
+      expect(BasketRepository.instance.getItems(), isEmpty);
+      expect(find.text('Booking 1001 saved'), findsOneWidget);
+      expect(find.text('Booking #1001'), findsOneWidget);
+    });
+
+    testWidgets('checkout keeps the basket when saving fails',
+        (WidgetTester tester) async {
+      BasketRepository.instance.addItem(
+        const BasketItem(movie: testMovie, quantity: 2),
       );
-    }
 
-    final List<Widget> cards = [];
-    for (final Booking booking in _bookings) {
-      cards.add(_buildBookingCard(booking));
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: cards,
-    );
-  }
+      await tester.runAsync(() async {
+        final Database database = await CinemaDatabase.instance.database;
+        await database.execute('DROP TABLE bookings');
+      });
 
-  @override
-  Widget build(BuildContext context) {
-    final BasketRepository basket = BasketRepository.instance;
-    final List<BasketItem> items = basket.getItems();
+      await tester.runAsync(() async {
+        await tester.pumpWidget(const MaterialApp(home: BasketView()));
+        await tester.pumpAndSettle();
+      });
+      await tester.pump();
 
-    final Widget content;
-    if (items.isEmpty) {
-      if (_confirmationMessage.isNotEmpty) {
-        content = Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildEmptyState(),
-            const SizedBox(height: 12),
-            Text(
-              _confirmationMessage,
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-          ],
+      await tester.runAsync(() async {
+        await tester.tap(find.text('CHECKOUT'));
+        await tester.pumpAndSettle();
+      });
+      await tester.pump();
+
+      expect(BasketRepository.instance.getItems().length, 1);
+      expect(find.text('2 x Test Movie'), findsOneWidget);
+      expect(
+        find.textContaining('Could not save your booking'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('past bookings are listed with the newest first',
+        (WidgetTester tester) async {
+      await tester.runAsync(() async {
+        await CinemaDatabase.instance.insertBooking(
+          const Booking(
+            bookingNumber: 1001,
+            summary: '1 x Fight Club',
+            total: 7.50,
+            date: '01/12/2026 10:00',
+          ),
         );
-      } else {
-        content = _buildEmptyState();
-      }
-    } else {
-      content = _buildBasketList(basket, items);
-    }
+        await CinemaDatabase.instance.insertBooking(
+          const Booking(
+            bookingNumber: 1002,
+            summary: '2 x Scarface',
+            total: 15.00,
+            date: '01/12/2026 11:00',
+          ),
+        );
+        await tester.pumpWidget(const MaterialApp(home: BasketView()));
+        await tester.pumpAndSettle();
+      });
+      await tester.pump();
 
-    return Scaffold(
-      appBar: AppBar(title: const Text(appTitle)),
-      drawer: const NavDrawer(),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            content,
-            const SizedBox(height: 32),
-            const Text('Past bookings', style: cinemaHeaderStyle),
-            const SizedBox(height: 8),
-            _buildPastBookings(),
-          ],
-        ),
-      ),
-    );
-  }
+      expect(find.text('Booking #1002'), findsOneWidget);
+      expect(find.text('Booking #1001'), findsOneWidget);
+      final double newestY = tester.getTopLeft(find.text('Booking #1002')).dy;
+      final double oldestY = tester.getTopLeft(find.text('Booking #1001')).dy;
+      expect(newestY, lessThan(oldestY));
+    });
+  });
 }
