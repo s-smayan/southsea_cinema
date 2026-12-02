@@ -12,6 +12,12 @@ A Flutter app for browsing films, selecting tickets, and managing cinema booking
 
 ## Screenshots
 
+![Home screen](screenshots/home.png)
+![Basket and past bookings](screenshots/basket.png)
+![Settings with dark mode](screenshots/settings.png)
+
+## Screenshots
+
 - Home / film list: _Screenshot placeholder_
 - Movie listing / ticket selection: _Screenshot placeholder_
 - Basket / past bookings: _Screenshot placeholder_
